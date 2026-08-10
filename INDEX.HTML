@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Calculator</title>
+<style>
+  :root {
+    --bg-deep: #14181c;
+    --bg-deep-2: #232a31;
+    --bg-panel: #1d2329;
+    --bg-panel-2: #242b32;
+    --brass: #c99a4c;
+    --brass-bright: #e6b86a;
+    --screen-bg: #0d1114;
+    --screen-text: #d9e8df;
+    --key-text: #e8e8e6;
+    --key-sci: #1a2b2e;
+    --key-sci-text: #a9c9bf;
+    --danger: #e2836a;
+    --hist-text: #5a6b63;
+    --hist-item-hover: #2a333b;
+    --border-glow: rgba(255,255,255,0.04);
+  }
+
+  [data-theme="light"] {
+    --bg-deep: #ece3d3;
+    --bg-deep-2: #f5eee0;
+    --bg-panel: #fbf6ec;
+    --bg-panel-2: #f0e6d2;
+    --brass: #a9722e;
+    --brass-bright: #c98a35;
+    --screen-bg: #2a2318;
+    --screen-text: #f3e9d6;
+    --key-text: #3a2f22;
+    --key-sci: #e7d8ba;
+    --key-sci-text: #6b4f26;
+    --danger: #b5482f;
+    --hist-text: #8c7a5c;
+    --hist-item-hover: #e7d8ba;
+    --border-glow: rgba(0,0,0,0.05);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background:
+      radial-gradient(circle at 50% -10%, var(--bg-deep-2) 0%, var(--bg-deep) 55%),
+      repeating-linear-gradient(
+        135deg,
+        var(--border-glow) 0px,
+        var(--border-glow) 1px,
+        transparent 1px,
+        transparent 4px
+      );
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    padding: 24px;
+    transition: background 0.4s ease;
+  }
+
+  .device {
+    width: 380px;
+    background: linear-gradient(180deg, var(--bg-panel) 0%, var(--bg-deep-2) 100%);
+    border-radius: 22px;
+    padding: 22px;
+    box-shadow:
+      0 30px 60px rgba(0,0,0,0.4),
+      inset 0 1px 0 rgba(255,255,255,0.04),
+      inset 0 0 0 1px rgba(255,255,255,0.03);
+    transition: background 0.4s ease;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 2px 4px 12px;
+  }
+
+  .theme-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--bg-panel-2);
+    border: none;
+    border-radius: 20px;
+    padding: 6px 12px;
+    cursor: pointer;
+    color: var(--brass);
+    font-size: 13px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 3px rgba(0,0,0,0.25);
+    transition: filter 0.15s ease;
+  }
+
+  .theme-toggle:active { filter: brightness(0.92); }
+
+  .theme-toggle svg { display: block; }
+
+  .screen {
+    background: var(--screen-bg);
+    border-radius: 12px;
+    padding: 14px 16px 14px;
+    margin-bottom: 16px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.03);
+    text-align: right;
+    transition: background 0.4s ease;
+  }
+
+  #historyList {
+    max-height: 74px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 6px;
+  }
+
+  #historyList:empty { margin-bottom: 0; }
+
+  .hist-item {
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--hist-text);
+    white-space: nowrap;
+    overflow-x: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+  }
+
+  .hist-item:hover {
+    background: var(--hist-item-hover);
+  }
+
+  #display {
+    font-family: 'Courier New', monospace;
+    font-size: 34px;
+    color: var(--screen-text);
+    white-space: nowrap;
+    overflow-x: auto;
+    letter-spacing: 1px;
+    min-height: 40px;
+  }
+
+  .sci-grid, .main-grid {
+    display: grid;
+    gap: 8px;
+  }
+
+  .sci-grid {
+    grid-template-columns: repeat(5, 1fr);
+    margin-bottom: 10px;
+  }
+
+  .main-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  button {
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    padding: 14px 0;
+    cursor: pointer;
+    color: var(--key-text);
+    background: var(--bg-panel-2);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 3px rgba(0,0,0,0.25);
+    transition: transform 0.05s ease, filter 0.15s ease, background 0.4s ease, color 0.4s ease;
+    font-family: inherit;
+  }
+
+  button:active {
+    transform: translateY(1px) scale(0.98);
+    filter: brightness(0.92);
+  }
+
+  .sci-grid button {
+    background: var(--key-sci);
+    font-size: 13px;
+    color: var(--key-sci-text);
+    font-family: 'Courier New', monospace;
+    padding: 10px 0;
+  }
+
+  .op {
+    background: linear-gradient(180deg, #d6a75a, var(--brass));
+    color: #201404;
+    font-weight: 600;
+  }
+
+  .equals {
+    background: linear-gradient(180deg, var(--brass-bright), #b6822f);
+    color: #201404;
+    font-weight: 700;
+    grid-row: span 2;
+  }
+
+  .clear { color: var(--danger); }
+
+  .zero { grid-column: span 2; }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="topbar">
+    <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()">
+      <svg id="themeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+      </svg>
+      <span id="themeLabel">Dark</span>
+    </button>
+  </div>
+
+  <div class="screen">
+    <div id="historyList"></div>
+    <div id="display">0</div>
+  </div>
+
+  <div class="sci-grid">
+    <button onclick="applyFn('sin')">sin</button>
+    <button onclick="applyFn('cos')">cos</button>
+    <button onclick="applyFn('tan')">tan</button>
+    <button onclick="applyFn('log')">log</button>
+    <button onclick="applyFn('ln')">ln</button>
+
+    <button onclick="applyFn('sqrt')">&radic;x</button>
+    <button onclick="applyFn('square')">x&sup2;</button>
+    <button onclick="appendOp('^')">x^y</button>
+    <button onclick="applyFn('inv')">1/x</button>
+    <button onclick="applyFn('fact')">x!</button>
+
+    <button onclick="appendValue(Math.PI.toString())">&pi;</button>
+    <button onclick="appendValue(Math.E.toString())">e</button>
+    <button onclick="appendValue('(')">(</button>
+    <button onclick="appendValue(')')">)</button>
+    <button onclick="toggleMode()" id="degRadBtn">DEG</button>
+  </div>
+
+  <div class="main-grid">
+    <button class="clear" onclick="clearAll()">AC</button>
+    <button onclick="backspace()">&larr;</button>
+    <button onclick="appendValue('%')">%</button>
+    <button class="op" onclick="appendOp('/')">&divide;</button>
+
+    <button onclick="appendValue('7')">7</button>
+    <button onclick="appendValue('8')">8</button>
+    <button onclick="appendValue('9')">9</button>
+    <button class="op" onclick="appendOp('*')">&times;</button>
+
+    <button onclick="appendValue('4')">4</button>
+    <button onclick="appendValue('5')">5</button>
+    <button onclick="appendValue('6')">6</button>
+    <button class="op" onclick="appendOp('-')">&minus;</button>
+
+    <button onclick="appendValue('1')">1</button>
+    <button onclick="appendValue('2')">2</button>
+    <button onclick="appendValue('3')">3</button>
+    <button class="op" onclick="appendOp('+')">+</button>
+
+    <button class="zero" onclick="appendValue('0')">0</button>
+    <button onclick="appendValue('.')">.</button>
+    <button class="equals" onclick="calculate()">=</button>
+  </div>
+</div>
+
+<script>
+  let expression = '';
+  let isDegrees = true;
+  let calcHistory = []; // { text: "2+2 = 4" }
+
+  const display = document.getElementById('display');
+  const historyList = document.getElementById('historyList');
+  const degRadBtn = document.getElementById('degRadBtn');
+  const themeToggle = document.getElementById('themeToggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const themeLabel = document.getElementById('themeLabel');
+
+  const SUN_PATH = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>';
+  const MOON_PATH = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+  function updateDisplay() {
+    display.textContent = expression === '' ? '0' : expression;
+  }
+
+  function appendValue(val) {
+    expression += val;
+    updateDisplay();
+  }
+
+  function appendOp(op) {
+    if (expression === '' && op !== '-') return;
+    expression += op;
+    updateDisplay();
+  }
+
+  function clearAll() {
+    expression = '';
+    updateDisplay();
+  }
+
+  function backspace() {
+    expression = expression.slice(0, -1);
+    updateDisplay();
+  }
+
+  function toggleMode() {
+    isDegrees = !isDegrees;
+    degRadBtn.textContent = isDegrees ? 'DEG' : 'RAD';
+  }
+
+  function toRadians(x) {
+    return isDegrees ? (x * Math.PI) / 180 : x;
+  }
+
+  function factorial(n) {
+    if (n < 0 || !Number.isInteger(n)) return NaN;
+    if (n === 0) return 1;
+    let result = 1;
+    for (let i = 2; i <= n; i++) result *= i;
+    return result;
+  }
+
+  function pushHistory(text) {
+    calcHistory.push(text);
+    if (calcHistory.length > 20) calcHistory.shift();
+    renderHistory();
+  }
+
+  function renderHistory() {
+    historyList.innerHTML = '';
+    calcHistory.forEach((entry) => {
+      const div = document.createElement('div');
+      div.className = 'hist-item';
+      div.textContent = entry.full;
+      div.title = 'Click to reuse result';
+      div.addEventListener('click', () => {
+        expression = entry.result;
+        updateDisplay();
+      });
+      historyList.appendChild(div);
+    });
+    historyList.scrollTop = historyList.scrollHeight;
+  }
+
+  function applyFn(fn) {
+    if (expression === '') return;
+    let value;
+    try {
+      value = evaluateExpression(expression);
+    } catch (e) {
+      return;
+    }
+    let result;
+    switch (fn) {
+      case 'sin': result = Math.sin(toRadians(value)); break;
+      case 'cos': result = Math.cos(toRadians(value)); break;
+      case 'tan': result = Math.tan(toRadians(value)); break;
+      case 'log': result = Math.log10(value); break;
+      case 'ln': result = Math.log(value); break;
+      case 'sqrt': result = Math.sqrt(value); break;
+      case 'square': result = value * value; break;
+      case 'inv': result = 1 / value; break;
+      case 'fact': result = factorial(value); break;
+      default: return;
+    }
+    const resultStr = formatResult(result);
+    pushHistory({ full: `${fn}(${expression}) = ${resultStr}`, result: resultStr });
+    expression = resultStr;
+    updateDisplay();
+  }
+
+  function formatResult(num) {
+    if (Number.isNaN(num)) return 'Error';
+    if (!Number.isFinite(num)) return 'Error';
+    return parseFloat(num.toFixed(10)).toString();
+  }
+
+  function evaluateExpression(expr) {
+    const sanitized = expr.replace(/\^/g, '**').replace(/%/g, '/100');
+    if (!/^[0-9+\-*/.()e\s]*$/i.test(sanitized.replace(/\*\*/g, ''))) {
+      throw new Error('Invalid expression');
+    }
+    // eslint-disable-next-line no-new-func
+    return Function(`"use strict"; return (${sanitized})`)();
+  }
+
+  function calculate() {
+    if (expression === '') return;
+    try {
+      const result = evaluateExpression(expression);
+      const resultStr = formatResult(result);
+      pushHistory({ full: `${expression} = ${resultStr}`, result: resultStr });
+      expression = resultStr;
+      updateDisplay();
+    } catch (e) {
+      display.textContent = 'Error';
+      expression = '';
+    }
+  }
+
+  function toggleTheme() {
+    const body = document.body;
+    const isLight = body.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      body.removeAttribute('data-theme');
+      themeIcon.innerHTML = MOON_PATH;
+      themeLabel.textContent = 'Dark';
+    } else {
+      body.setAttribute('data-theme', 'light');
+      themeIcon.innerHTML = SUN_PATH;
+      themeLabel.textContent = 'Light';
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (/[0-9.+\-*/()]/.test(e.key)) {
+      appendValue(e.key);
+    } else if (e.key === 'Enter' || e.key === '=') {
+      e.preventDefault();
+      calculate();
+    } else if (e.key === 'Backspace') {
+      backspace();
+    } else if (e.key === 'Escape') {
+      clearAll();
+    } else if (e.key === '%') {
+      appendValue('%');
+    }
+  });
+
+  updateDisplay();
+</script>
+
+</body>
+</html>
